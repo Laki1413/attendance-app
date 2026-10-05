@@ -105,7 +105,7 @@ erDiagram
         varchar email UK
         timestamp email_verified_at
         varchar password
-        boolean is_admin
+        tinyint admin_status
         varchar remember_token
         timestamp created_at
         timestamp updated_at
@@ -137,7 +137,7 @@ erDiagram
         time clock_in
         time clock_out
         varchar comment
-        varchar status
+        varchar approval_status
         timestamp created_at
         timestamp updated_at
     }
