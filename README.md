@@ -122,11 +122,11 @@ erDiagram
         timestamp updated_at
     }
 
-    breaks {
+    attendance_breaks {
         bigint id PK
         bigint attendance_record_id FK
-        time break_start
-        time break_end
+        time break_in
+        time break_out
         timestamp created_at
         timestamp updated_at
     }
@@ -145,18 +145,18 @@ erDiagram
     attendance_request_breaks {
         bigint id PK
         bigint attendance_request_id FK
-        bigint break_id FK
-        time break_start
-        time break_end
+        bigint attendance_break_id FK
+        time break_in
+        time break_out
         timestamp created_at
         timestamp updated_at
     }
 
     users ||--o{ attendance_records : has
-    attendance_records ||--o{ breaks : has
+    attendance_records ||--o{ attendance_breaks : has
     attendance_records ||--o{ attendance_requests : has
     attendance_requests ||--o{ attendance_request_breaks : has
-    breaks o|--o{ attendance_request_breaks : references
+    attendance_breaks o|--o{ attendance_request_breaks : references
 ```
 
 ## URL
