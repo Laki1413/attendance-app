@@ -18,7 +18,7 @@ class AttendanceController extends Controller
             ->whereDate('date', $now->toDateString())
             ->first();
 
-        if (! $todayAttendance && $user->attendance_status !== '勤務外') {
+        if (!$todayAttendance && $user->attendance_status !== '勤務外') {
             $user->update([
                 'attendance_status' => '勤務外',
             ]);
@@ -44,7 +44,7 @@ class AttendanceController extends Controller
                 ->whereDate('date', $now->toDateString())
                 ->first();
 
-            if (! $attendance) {
+            if (!$attendance) {
                 AttendanceRecord::create([
                     'user_id' => $user->id,
                     'date' => $now->toDateString(),
@@ -106,7 +106,7 @@ class AttendanceController extends Controller
                 ->first();
 
             if (
-                $attendance && ! $attendance->clock_out
+                $attendance && !$attendance->clock_out
                 && $user->attendance_status === '出勤中'
             ) {
 
@@ -121,5 +121,94 @@ class AttendanceController extends Controller
         }
 
         return redirect('/attendance');
+    }
+
+    public function attendanceList(Request $request)
+    {
+        $user = auth()->user();
+
+        $date = $request->query('date')
+            ? Carbon::parse($request->query('date'))
+            : Carbon::now();
+
+        $attendanceRecords = AttendanceRecord::with('attendanceBreaks')
+            ->where('user_id', $user->id)
+            ->whereYear('date', $date->year)
+            ->whereMonth('date', $date->month)
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $previousMonth = $date->copy()->subMonthNoOverflow()->format('Y-m');
+        $nextMonth = $date->copy()->addMonthNoOverflow()->format('Y-m');
+
+        $formattedAttendanceRecords = collect();
+
+        $startOfMonth = $date->copy()->startOfMonth();
+        $endOfMonth = $date->copy()->endOfMonth();
+
+        for ($day = $startOfMonth->copy(); $day->lte($endOfMonth); $day->addDay()) {
+            $attendanceRecord = $attendanceRecords->get($day->toDateString());
+            if (!$attendanceRecord) {
+                $formattedAttendanceRecords->push([
+                    'id' => null,
+                    'date' => $day->isoFormat('MM/DD(ddd)'),
+                    'clock_in' => '',
+                    'clock_out' => '',
+                    'total_break_time' => '',
+                    'total_time' => '',
+                ]);
+
+                continue;
+            }
+            $totalBreakMinutes = 0;
+
+            foreach ($attendanceRecord->attendanceBreaks as $attendanceBreak) {
+                if ($attendanceBreak->break_in && $attendanceBreak->break_out) {
+                    $breakIn = Carbon::parse($attendanceBreak->break_in)->startOfMinute();
+                    $breakOut = Carbon::parse($attendanceBreak->break_out)->startOfMinute();
+
+                    $totalBreakMinutes += $breakIn->diffInMinutes($breakOut);
+                }
+            }
+
+            $totalWorkMinutes = null;
+
+            if ($attendanceRecord->clock_in && $attendanceRecord->clock_out) {
+                $clockIn = Carbon::parse($attendanceRecord->clock_in)->startOfMinute();
+                $clockOut = Carbon::parse($attendanceRecord->clock_out)->startOfMinute();
+
+                $totalWorkMinutes = $clockIn->diffInMinutes($clockOut) - $totalBreakMinutes;
+            }
+
+            $formatMinutes = function ($minutes) {
+                return sprintf('%02d:%02d:00', intdiv($minutes, 60), $minutes % 60);
+            };
+
+            $formattedRecord = [
+                'id' => $attendanceRecord->id,
+                'date' => Carbon::parse($attendanceRecord->date)->isoFormat('MM/DD(ddd)'),
+                'clock_in' => $attendanceRecord->clock_in
+                    ? Carbon::parse($attendanceRecord->clock_in)->format('H:i')
+                    : '',
+                'clock_out' => $attendanceRecord->clock_out
+                    ? Carbon::parse($attendanceRecord->clock_out)->format('H:i')
+                    : '',
+                'total_break_time' => $totalBreakMinutes > 0
+                    ? $formatMinutes($totalBreakMinutes)
+                    : '',
+                'total_time' => $totalWorkMinutes !== null
+                    ? $formatMinutes(max(0, $totalWorkMinutes))
+                    : '',
+            ];
+            $formattedAttendanceRecords->push($formattedRecord);
+        }
+
+        return view('user.user-attendance-list', compact(
+            'date',
+            'previousMonth',
+            'nextMonth',
+            'formattedAttendanceRecords'
+        ));
     }
 }
