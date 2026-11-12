@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -9,6 +10,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/attendance/list', [AttendanceController::class, 'attendanceList']);
     Route::get('/attendance/{id}', [AttendanceController::class, 'show']);
     Route::post('/attendance/{id}', [AttendanceController::class, 'requestCorrection']);
+
+    Route::get('/stamp_correction_request/list', [AttendanceRequestController::class, 'index']);
+    Route::get('/application/{id}', [AttendanceRequestController::class, 'show']);
 });
 
 Route::get('/', function () {
