@@ -272,7 +272,7 @@ class AttendanceController extends Controller
             ->exists();
 
         if ($hasPendingRequest) {
-            return redirect('/attendance/'.$id);
+            return redirect('/attendance/detail/'.$id);
         }
 
         $validated = $request->validated();
@@ -308,6 +308,6 @@ class AttendanceController extends Controller
             }
         });
 
-        return redirect('/attendance/'.$id);
+        return redirect('/attendance/detail/'.$id);
     }
 }

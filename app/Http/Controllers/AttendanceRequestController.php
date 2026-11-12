@@ -39,6 +39,6 @@ class AttendanceRequestController extends Controller
             $query->where('user_id', $user->id);
         })->findOrFail($id);
 
-        return redirect('/attendance/'.$application->attendance_record_id);
+        return redirect('/attendance/detail/'.$application->attendance_record_id);
     }
 }
