@@ -3,8 +3,27 @@
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
+
+// 管理者ログイン画面
+Route::get('/admin/login', function () {
+    return view('admin.admin-login');
+})->middleware('guest');
+
+// 管理者ログイン認証
+Route::post('/admin/login', [
+    AuthenticatedSessionController::class,
+    'store',
+])->middleware('guest');
+
+// 管理者ログアウト
+Route::post('/admin/logout', [
+    AuthenticatedSessionController::class,
+    'destroy',
+])->middleware('auth');
 
 Route::middleware('auth')->group(function () {
+    // 既存の一般ユーザー用ルート
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::post('/attendance', [AttendanceController::class, 'store']);
     Route::get('/attendance/list', [AttendanceController::class, 'attendanceList']);
