@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAttendanceController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,12 @@ Route::post('/admin/logout', [
     AuthenticatedSessionController::class,
     'destroy',
 ])->middleware('auth');
+
+// 管理者用ルート
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+    // 勤怠一覧
+    Route::get('/attendance/list', [AdminAttendanceController::class, 'index']);
+});
 
 Route::middleware('auth')->group(function () {
     // 既存の一般ユーザー用ルート
