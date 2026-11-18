@@ -30,6 +30,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/attendance/{id}', [AdminAttendanceController::class, 'show']);
     Route::post('/attendance/{id}', [AdminAttendanceController::class, 'update']);
     Route::get('/staff/list', [AdminStaffController::class, 'index']);
+    Route::get('/attendance/staff/{id}', [AdminStaffController::class, 'show']);
 });
 
 Route::middleware('auth')->group(function () {
