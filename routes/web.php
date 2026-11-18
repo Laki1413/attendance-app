@@ -25,8 +25,9 @@ Route::post('/admin/logout', [
 
 // 管理者用ルート
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-    // 勤怠一覧
     Route::get('/attendance/list', [AdminAttendanceController::class, 'index']);
+    Route::get('/attendance/{id}', [AdminAttendanceController::class, 'show']);
+    Route::post('/attendance/{id}', [AdminAttendanceController::class, 'update']);
 });
 
 Route::middleware('auth')->group(function () {

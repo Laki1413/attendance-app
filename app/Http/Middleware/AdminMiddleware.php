@@ -10,7 +10,7 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || auth()->user()->admin_status != 1) {
+        if (! auth()->check() || auth()->user()->admin_status != 1) {
             abort(403);
         }
 

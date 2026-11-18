@@ -53,7 +53,7 @@ class AttendanceRecord extends Model
 
     public function getTotalTimeAttribute()
     {
-        if (!$this->clock_in || !$this->clock_out) {
+        if (! $this->clock_in || ! $this->clock_out) {
             return null;
         }
 

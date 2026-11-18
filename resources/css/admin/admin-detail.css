@@ -88,6 +88,10 @@
     resize: none;
 }
 
+.form__input--name {
+    width: 250px;
+}
+
 .form__input--name,
 .form__input--date {
     border: none;
