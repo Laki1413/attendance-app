@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminAttendanceController;
+use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/attendance/list', [AdminAttendanceController::class, 'index']);
     Route::get('/attendance/{id}', [AdminAttendanceController::class, 'show']);
     Route::post('/attendance/{id}', [AdminAttendanceController::class, 'update']);
+    Route::get('/staff/list', [AdminStaffController::class, 'index']);
 });
 
 Route::middleware('auth')->group(function () {
