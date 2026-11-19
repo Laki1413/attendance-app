@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminAttendanceController;
+use App\Http\Controllers\AdminAttendanceRequestController;
 use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRequestController;
@@ -40,10 +41,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/attendance/list', [AttendanceController::class, 'attendanceList']);
     Route::get('/attendance/detail/{id}', [AttendanceController::class, 'show']);
     Route::post('/attendance/detail/{id}', [AttendanceController::class, 'requestCorrection']);
-
-    Route::get('/stamp_correction_request/list', [AttendanceRequestController::class, 'index']);
     Route::get('/application/{id}', [AttendanceRequestController::class, 'show']);
 });
+
+Route::middleware('auth')->get('/stamp_correction_request/list', function () {
+    if (auth()->user()->admin_status) {
+        return app(AdminAttendanceRequestController::class)->index();
+    }
+
+    return app(AttendanceRequestController::class)->index();
+});
+
+Route::middleware(['auth', 'admin'])->get(
+    '/stamp_correction_request/approve/{id}',
+    [AdminAttendanceRequestController::class, 'show']
+);
 
 Route::get('/', function () {
     return view('welcome');

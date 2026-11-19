@@ -27,7 +27,7 @@
 
 .applied-form__group {
     display: grid;
-    grid-template-columns: 30% 1fr;
+    grid-template-columns: 40% 1fr;
     align-items: center;
     height: auto;
     padding: 1rem 0;
@@ -120,4 +120,10 @@
 .applied-form__input-group p {
     margin: 0;
     padding: 0 0.5rem;
+}
+
+/* 名前の入力欄だけ幅を広げる */
+.applied-form__input[name="name"] {
+    width: 250px;
+    text-align: left;
 }
