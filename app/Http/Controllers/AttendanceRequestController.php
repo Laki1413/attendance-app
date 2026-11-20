@@ -35,10 +35,35 @@ class AttendanceRequestController extends Controller
     {
         $user = auth()->user();
 
-        $application = AttendanceRequest::whereHas('attendanceRecord', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })->findOrFail($id);
+        $application = AttendanceRequest::with([
+            'attendanceRecord',
+            'attendanceRequestBreaks',
+        ])
+            ->whereHas('attendanceRecord', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
+            ->findOrFail($id);
 
-        return redirect('/attendance/detail/'.$application->attendance_record_id);
+        $date = Carbon::parse($application->attendanceRecord->date);
+
+        $breaks = $application->attendanceRequestBreaks->map(function ($break) {
+            return [
+                'break_in' => Carbon::parse($break->break_in)->format('H:i'),
+                'break_out' => Carbon::parse($break->break_out)->format('H:i'),
+            ];
+        })->toArray();
+
+        $data = [
+            'id' => $application->attendance_record_id,
+            'year' => $date->format('Y年'),
+            'date' => $date->format('n月j日'),
+            'clock_in' => Carbon::parse($application->clock_in)->format('H:i'),
+            'clock_out' => Carbon::parse($application->clock_out)->format('H:i'),
+            'breaks' => $breaks,
+            'comment' => $application->comment,
+            'application' => $application,
+        ];
+
+        return view('user.user-detail', compact('user', 'data'));
     }
 }

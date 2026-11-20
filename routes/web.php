@@ -57,6 +57,11 @@ Route::middleware(['auth', 'admin'])->get(
     [AdminAttendanceRequestController::class, 'show']
 );
 
+Route::middleware(['auth', 'admin'])->post(
+    '/stamp_correction_request/approve/{id}',
+    [AdminAttendanceRequestController::class, 'approve']
+);
+
 Route::get('/', function () {
     return view('welcome');
 });

@@ -155,9 +155,14 @@
                     </div>
                 </div>
 
+                {{-- 承認状態に応じてメッセージを表示 --}}
                 <div class="form__button">
-                    <p class="readonly-message">承認待ちのため修正はできません。</p>
-                </div>
+    @if ($data['application']->approval_status === '承認済み')
+        <p class="readonly-message">承認済み</p>
+    @else
+        <p class="readonly-message">承認待ちのため修正はできません。</p>
+    @endif
+</div>
             @endif
 
         </form>
