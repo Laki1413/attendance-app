@@ -34,6 +34,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/attendance/staff/{id}', [AdminStaffController::class, 'show']);
 });
 
+// 管理者用CSV出力
+Route::middleware(['auth', 'admin'])->post(
+    '/export',
+    [AdminStaffController::class, 'export']
+)->name('admin.staff.export');
+
 Route::middleware('auth')->group(function () {
     // 既存の一般ユーザー用ルート
     Route::get('/attendance', [AttendanceController::class, 'index']);

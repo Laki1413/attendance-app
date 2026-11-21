@@ -24,6 +24,76 @@ class AdminStaffController extends Controller
             ? Carbon::parse($request->query('date'))
             : Carbon::now();
 
+        $previousMonth = $date->copy()->subMonthNoOverflow()->format('Y-m');
+        $nextMonth = $date->copy()->addMonthNoOverflow()->format('Y-m');
+
+        $formattedAttendanceRecords = $this->getFormattedAttendanceRecords($user, $date);
+
+        return view('admin.staff-attendance-list', compact(
+            'user',
+            'date',
+            'previousMonth',
+            'nextMonth',
+            'formattedAttendanceRecords'
+        ));
+    }
+
+    public function export(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'year_month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $user = User::where('admin_status', 0)
+            ->findOrFail($validated['user_id']);
+
+        $date = Carbon::createFromFormat('!Y-m', $validated['year_month']);
+
+        $formattedAttendanceRecords = $this->getFormattedAttendanceRecords($user, $date);
+
+        $filename = 'attendance_'.$user->id.'_'.$date->format('Y-m').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function () use ($formattedAttendanceRecords) {
+            $file = fopen('php://output', 'w');
+
+            fwrite($file, "\xEF\xBB\xBF");
+
+            fputcsv($file, [
+                '日付',
+                '出勤',
+                '退勤',
+                '休憩',
+                '合計',
+            ]);
+
+            foreach ($formattedAttendanceRecords as $record) {
+                fputcsv($file, [
+                    $record['date'],
+                    $record['clock_in'],
+                    $record['clock_out'],
+                    $record['total_break_time']
+                    ? Carbon::parse($record['total_break_time'])->format('G:i')
+                    : '',
+                    $record['total_time']
+                    ? Carbon::parse($record['total_time'])->format('G:i')
+                    : '',
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function getFormattedAttendanceRecords(User $user, Carbon $date)
+    {
         $attendanceRecords = AttendanceRecord::with('attendanceBreaks')
             ->where('user_id', $user->id)
             ->whereYear('date', $date->year)
@@ -31,9 +101,6 @@ class AdminStaffController extends Controller
             ->orderBy('date')
             ->get()
             ->keyBy('date');
-
-        $previousMonth = $date->copy()->subMonthNoOverflow()->format('Y-m');
-        $nextMonth = $date->copy()->addMonthNoOverflow()->format('Y-m');
 
         $formattedAttendanceRecords = collect();
 
@@ -98,12 +165,6 @@ class AdminStaffController extends Controller
             ]);
         }
 
-        return view('admin.staff-attendance-list', compact(
-            'user',
-            'date',
-            'previousMonth',
-            'nextMonth',
-            'formattedAttendanceRecords'
-        ));
+        return $formattedAttendanceRecords;
     }
 }
