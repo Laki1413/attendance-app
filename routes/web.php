@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminAttendanceController;
 use App\Http\Controllers\AdminAttendanceRequestController;
 use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceReportController;
 use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -48,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/attendance/detail/{id}', [AttendanceController::class, 'show']);
     Route::post('/attendance/detail/{id}', [AttendanceController::class, 'requestCorrection']);
     Route::get('/application/{id}', [AttendanceRequestController::class, 'show']);
+    Route::get('/attendance/report', [AttendanceReportController::class, 'index']);
 });
 
 Route::middleware('auth')->get('/stamp_correction_request/list', function () {
