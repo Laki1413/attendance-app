@@ -12,6 +12,10 @@ class LoginResponse implements LoginResponseContract
             return redirect('/admin/attendance/list');
         }
 
+        if (! $request->user()->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
         return redirect('/attendance');
     }
 }

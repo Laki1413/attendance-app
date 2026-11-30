@@ -41,7 +41,7 @@ Route::middleware(['auth', 'admin'])->post(
     [AdminStaffController::class, 'export']
 )->name('admin.staff.export');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     // 既存の一般ユーザー用ルート
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::post('/attendance', [AttendanceController::class, 'store']);
@@ -55,6 +55,10 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->get('/stamp_correction_request/list', function () {
     if (auth()->user()->admin_status) {
         return app(AdminAttendanceRequestController::class)->index();
+    }
+
+    if (! auth()->user()->hasVerifiedEmail()) {
+        return redirect()->route('verification.notice');
     }
 
     return app(AttendanceRequestController::class)->index();
