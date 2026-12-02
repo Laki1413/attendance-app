@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexAttendanceRecordRequest;
+use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
 use App\Http\Resources\AttendanceRecordResource;
 use App\Models\AttendanceRecord;
 use Illuminate\Http\Request;
@@ -43,9 +44,22 @@ class AttendanceRecordController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreAttendanceRecordRequest $request)
     {
-        //
+        $validated = $request->validated();
+
+        $attendanceRecord = $request->user()
+            ->attendanceRecords()
+            ->create($validated);
+
+        $attendanceRecord->load([
+            'user',
+            'attendanceBreaks',
+        ]);
+
+        return (new AttendanceRecordResource($attendanceRecord))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
