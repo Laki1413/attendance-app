@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexAttendanceRecordRequest;
 use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
+use App\Http\Requests\Api\V1\UpdateAttendanceRecordRequest;
 use App\Http\Resources\AttendanceRecordResource;
 use App\Models\AttendanceRecord;
-use Illuminate\Http\Request;
 
 class AttendanceRecordController extends Controller
 {
@@ -79,16 +79,33 @@ class AttendanceRecordController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
-    {
-        //
+    public function update(
+        UpdateAttendanceRecordRequest $request,
+        AttendanceRecord $attendanceRecord
+    ) {
+        $this->authorize('update', $attendanceRecord);
+
+        $validated = $request->validated();
+
+        $attendanceRecord->update($validated);
+
+        $attendanceRecord->load([
+            'user',
+            'attendanceBreaks',
+        ]);
+
+        return new AttendanceRecordResource($attendanceRecord);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(AttendanceRecord $attendanceRecord)
     {
-        //
+        $this->authorize('delete', $attendanceRecord);
+
+        $attendanceRecord->delete();
+
+        return response()->noContent();
     }
 }
