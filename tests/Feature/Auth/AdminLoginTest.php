@@ -1,0 +1,70 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * メールアドレスが入力されていない場合、バリデーションメッセージが表示される。
+     */
+    public function test_email_is_required(): void
+    {
+        $response = $this->from('/admin/login')->post('/admin/login', [
+            'email' => '',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect('/admin/login');
+
+        $response->assertSessionHasErrors([
+            'email' => 'メールアドレスを入力してください',
+        ]);
+    }
+
+    /**
+     * パスワードが入力されていない場合、バリデーションメッセージが表示される。
+     */
+    public function test_password_is_required(): void
+    {
+        $response = $this->from('/admin/login')->post('/admin/login', [
+            'email' => 'admin@example.com',
+            'password' => '',
+        ]);
+
+        $response->assertRedirect('/admin/login');
+
+        $response->assertSessionHasErrors([
+            'password' => 'パスワードを入力してください',
+        ]);
+    }
+
+    /**
+     * ログイン情報が誤っている場合、エラーメッセージが表示される。
+     */
+    public function test_login_fails_with_invalid_credentials(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'admin@example.com',
+            'admin_status' => 1,
+        ]);
+
+        $response = $this->from('/admin/login')->post('/admin/login', [
+            'email' => $user->email,
+            'password' => 'wrongpassword',
+        ]);
+
+        $response->assertRedirect('/admin/login');
+
+        $response->assertSessionHasErrors([
+            'email' => 'ログイン情報が登録されていません',
+        ]);
+
+        $this->assertGuest();
+    }
+}
