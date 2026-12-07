@@ -13,8 +13,8 @@ class AttendanceReportController extends Controller
 
         $now = Carbon::now();
 
-        $startDate = $now->startOfMonth()->subMonths(5);
-        $endDate = $now->endOfMonth();
+        $startDate = $now->copy()->startOfMonth()->subMonths(5);
+        $endDate = $now->copy()->endOfMonth();
 
         $attendanceRecords = AttendanceRecord::with('attendanceBreaks')
             ->where('user_id', $user->id)
