@@ -20,9 +20,7 @@ class AdminAttendanceController extends Controller
         $previousDay = $date->copy()->subDay()->format('Y-m-d');
         $nextDay = $date->copy()->addDay()->format('Y-m-d');
 
-        $users = User::where('admin_status', 0)
-            ->orderBy('id')
-            ->get();
+        $users = User::orderBy('id')->get();
 
         $attendanceRecords = AttendanceRecord::with(['user', 'attendanceBreaks'])
             ->whereDate('date', $date->toDateString())

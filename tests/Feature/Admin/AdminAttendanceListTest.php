@@ -43,6 +43,19 @@ class AdminAttendanceListTest extends TestCase
             'admin_status' => 0,
         ]);
 
+        $adminRecord = AttendanceRecord::create([
+            'user_id' => $admin->id,
+            'date' => '2026-12-01',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+
+        AttendanceBreak::create([
+            'attendance_record_id' => $adminRecord->id,
+            'break_in' => '12:00:00',
+            'break_out' => '13:00:00',
+        ]);
+
         $firstRecord = AttendanceRecord::create([
             'user_id' => $firstUser->id,
             'date' => '2026-12-01',
@@ -90,6 +103,13 @@ class AdminAttendanceListTest extends TestCase
 
         $this->assertAttendanceRows($response, [
             [
+                'テスト管理者',
+                '09:00',
+                '18:00',
+                '1:00',
+                '8:00',
+            ],
+            [
                 'テストユーザーA',
                 '09:00',
                 '18:00',
@@ -108,11 +128,12 @@ class AdminAttendanceListTest extends TestCase
         $response->assertDontSee('テストユーザーC');
 
         $response->assertViewHas('users', function ($users) use ($admin) {
-            return ! $users->contains('id', $admin->id);
+            return $users->contains('id', $admin->id);
         });
 
-        $response->assertViewHas('attendanceRecords', function ($records) use ($firstRecord, $secondRecord) {
+        $response->assertViewHas('attendanceRecords', function ($records) use ($adminRecord, $firstRecord, $secondRecord) {
             return $records->pluck('id')->sort()->values()->all() === [
+                $adminRecord->id,
                 $firstRecord->id,
                 $secondRecord->id,
             ];
