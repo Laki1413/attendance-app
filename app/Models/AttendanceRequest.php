@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AttendanceRequest extends Model
 {
@@ -17,12 +19,12 @@ class AttendanceRequest extends Model
         'approval_status',
     ];
 
-    public function attendanceRecord()
+    public function attendanceRecord(): BelongsTo
     {
         return $this->belongsTo(AttendanceRecord::class);
     }
 
-    public function attendanceRequestBreaks()
+    public function attendanceRequestBreaks(): HasMany
     {
         return $this->hasMany(AttendanceRequestBreak::class);
     }
