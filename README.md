@@ -5,6 +5,8 @@
 ユーザーの出退勤・休憩時間を記録し、勤怠情報の確認や修正申請を行えるWebアプリケーションです。
 管理者はスタッフの勤怠情報の確認・修正や、修正申請の承認を行えます。
 
+応用機能として、メール認証、CSV出力、勤怠レポート、勤怠管理APIを実装しています。
+
 ## 環境構築
 
 ### Dockerビルド
@@ -34,20 +36,16 @@ docker run --rm \
 cp .env.example .env
 ```
 
-`.env` のデータベース設定
+`.env` の以下の項目を設定してください。
 
-```text
+```env
 DB_CONNECTION=mysql
 DB_HOST=mysql
 DB_PORT=3306
 DB_DATABASE=laravel
 DB_USERNAME=sail
 DB_PASSWORD=password
-```
 
-メール設定
-
-```text
 MAIL_MAILER=smtp
 MAIL_HOST=mailpit
 MAIL_PORT=1025
@@ -56,8 +54,10 @@ MAIL_PORT=1025
 4. Laravel Sailを起動
 
 ```bash
-./vendor/bin/sail up -d
+./vendor/bin/sail up -d --build
 ```
+
+※ MySQLは、OSやCPUアーキテクチャによって起動しない場合があるため、それぞれのPC環境に合わせて `compose.yaml` ファイルを編集してください。
 
 ### Laravel環境構築
 
@@ -67,101 +67,46 @@ MAIL_PORT=1025
 ./vendor/bin/sail artisan key:generate
 ```
 
-2. マイグレーションと初期データを実行
+2. マイグレーションとシーディングを実行
 
 ```bash
 ./vendor/bin/sail artisan migrate --seed
 ```
 
-3. NPMパッケージをインストール
+3. npmパッケージをインストール
 
 ```bash
 ./vendor/bin/sail npm install
 ```
 
-4. Vite開発サーバーを起動（起動したまま）
+4. Vite開発サーバーを起動
 
 ```bash
 ./vendor/bin/sail npm run dev
 ```
 
-## 使用技術
+※ 動作確認中はVite開発サーバーを起動したままにしてください。
 
-- PHP
-- Laravel 10
-- MySQL
-- phpMyAdmin
-- Docker / Laravel Sail
+## 使用技術（実行環境）
+
+- PHP 8.2.36
+- Laravel 10.50.3
+- MySQL 8.4.9 / phpMyAdmin
+- Laravel Fortify 1.36.2 / Laravel Sanctum 3.3.3
+- Docker / Docker Compose / Laravel Sail 1.68.0
+- Vite 5.4.21
+- PHPUnit 10.5.65
 - Mailpit
-- Vite
 
 ## ER図
 
-```mermaid
-erDiagram
-    users {
-        bigint id PK
-        varchar name
-        varchar email UK
-        timestamp email_verified_at
-        varchar password
-        tinyint admin_status
-        varchar remember_token
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    attendance_records {
-        bigint id PK
-        bigint user_id FK
-        date date
-        time clock_in
-        time clock_out
-        varchar comment
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    attendance_breaks {
-        bigint id PK
-        bigint attendance_record_id FK
-        time break_in
-        time break_out
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    attendance_requests {
-        bigint id PK
-        bigint attendance_record_id FK
-        time clock_in
-        time clock_out
-        varchar comment
-        varchar approval_status
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    attendance_request_breaks {
-        bigint id PK
-        bigint attendance_request_id FK
-        bigint attendance_break_id FK
-        time break_in
-        time break_out
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    users ||--o{ attendance_records : has
-    attendance_records ||--o{ attendance_breaks : has
-    attendance_records ||--o{ attendance_requests : has
-    attendance_requests ||--o{ attendance_request_breaks : has
-    attendance_breaks o|--o{ attendance_request_breaks : references
-```
+![ER図](docs/er-diagram.png)
 
 ## URL
 
-- アプリケーション：http://localhost/
+- 会員登録画面：http://localhost/register
+- 一般ユーザーログイン画面：http://localhost/login
+- 管理者ログイン画面：http://localhost/admin/login
 - phpMyAdmin：http://localhost:8080/
 - Mailpit：http://localhost:8025/
 
@@ -169,13 +114,54 @@ erDiagram
 
 ### 管理者ユーザー
 
-- メールアドレス：未設定
-- パスワード：未設定
+| メールアドレス    | パスワード |
+| ----------------- | ---------- |
+| user3@example.com | password   |
 
 ### 一般ユーザー
 
-- メールアドレス：未設定
-- パスワード：未設定
+| メールアドレス    | パスワード |
+| ----------------- | ---------- |
+| user1@example.com | password   |
+| user2@example.com | password   |
+
+※ 初期ユーザーはメール認証済みです。新規会員登録時の認証メールはMailpitで確認できます。
+
+## APIエンドポイント
+
+| HTTPメソッド | エンドポイント                  | 説明           | 認証 |
+| ------------ | ------------------------------- | -------------- | ---- |
+| GET          | /api/v1/attendance-records      | 勤怠一覧の取得 | 不要 |
+| GET          | /api/v1/attendance-records/{id} | 勤怠詳細の取得 | 不要 |
+| POST         | /api/v1/attendance-records      | 勤怠情報の登録 | 必須 |
+| PUT / PATCH  | /api/v1/attendance-records/{id} | 勤怠情報の更新 | 必須 |
+| DELETE       | /api/v1/attendance-records/{id} | 勤怠情報の削除 | 必須 |
+
+登録・更新・削除にはLaravel Sanctumによる認証が必要です。
+一般ユーザーは自身の勤怠情報のみ更新・削除でき、管理者は他のユーザーの勤怠情報も更新・削除できます。
+
+## 提供フロントエンドファイルの変更点
+
+機能要件・画面設計への準拠および表示上の問題を解消するため、提供されたBlade・CSSファイルに以下の変更を加えています。
+
+### Blade
+
+| ファイル                                                   | 変更内容                                                                                |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `user-detail.blade.php`                                    | FN027に準拠した承認待ちメッセージへの修正、および承認状態に応じたメッセージ表示への変更 |
+| `user-detail.blade.php` / `user-attendance-list.blade.php` | 画面設計（PG05）に準拠したリンク先の修正                                                |
+| `admin-attendance-list.blade.php`                          | 画面設計（PG09）に準拠したリンク先の修正                                                |
+| `staff-attendance-list.blade.php`                          | 詳細リンクの遷移先を管理者用勤怠詳細画面に変更                                          |
+
+### CSS
+
+| ファイル                                                                               | 変更内容                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `common.css`                                                                           | タブレット表示時のヘッダー設定を追加                             |
+| `attendance-register.css`                                                              | タブレット表示時の高さ設定を追加                                 |
+| `user-attendance-list.css` / `admin-attendance-list.css` / `staff-attendance-list.css` | Viteに対応するため、矢印・カレンダーアイコンの画像参照パスを修正 |
+| `admin-detail.css`                                                                     | 名前欄の幅を調整                                                 |
+| `admin-application-detail.css`                                                         | 名前欄の幅およびGridの列幅を調整                                 |
 
 ## 作成者
 
