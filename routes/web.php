@@ -18,7 +18,7 @@ Route::get('/admin/login', function () {
 Route::post('/admin/login', [
     AuthenticatedSessionController::class,
     'store',
-])->middleware('guest');
+])->middleware(['guest', 'throttle:login']);
 
 // 管理者ログアウト
 Route::post('/admin/logout', [

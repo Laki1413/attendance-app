@@ -67,4 +67,37 @@ class AdminLoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    /**
+     * 管理者ログインの試行回数が制限される。
+     */
+    public function test_admin_login_is_rate_limited(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'throttle-admin@example.com',
+            'admin_status' => 1,
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $response = $this->from('/admin/login')->post('/admin/login', [
+                'email' => $user->email,
+                'password' => 'wrongpassword',
+            ]);
+
+            $response->assertRedirect('/admin/login');
+
+            $response->assertSessionHasErrors([
+                'email' => 'ログイン情報が登録されていません',
+            ]);
+        }
+
+        $response = $this->post('/admin/login', [
+            'email' => $user->email,
+            'password' => 'wrongpassword',
+        ]);
+
+        $response->assertStatus(429);
+
+        $this->assertGuest();
+    }
 }
