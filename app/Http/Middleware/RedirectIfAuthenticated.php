@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 class RedirectIfAuthenticated
 {
     /**
-     * Handle an incoming request.
+     * ログイン済みのユーザーを権限とメール認証状態に応じてリダイレクトする。
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -21,6 +21,16 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                $user = Auth::guard($guard)->user();
+
+                if ($user->admin_status == 1) {
+                    return redirect('/admin/attendance/list');
+                }
+
+                if (! $user->hasVerifiedEmail()) {
+                    return redirect()->route('verification.notice');
+                }
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }

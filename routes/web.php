@@ -24,7 +24,7 @@ Route::post('/admin/login', [
 Route::post('/admin/logout', [
     AuthenticatedSessionController::class,
     'destroy',
-])->middleware('auth');
+])->middleware(['auth', 'admin']);
 
 // 管理者用ルート
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
@@ -41,7 +41,7 @@ Route::middleware(['auth', 'admin'])->post(
     [AdminStaffController::class, 'export']
 )->name('admin.staff.export');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'general', 'verified'])->group(function () {
     // 既存の一般ユーザー用ルート
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::post('/attendance', [AttendanceController::class, 'store']);

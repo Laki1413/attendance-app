@@ -14,7 +14,13 @@ class Authenticate extends Middleware
             return null;
         }
 
-        if ($request->is('admin/*')) {
+        if (
+            $request->is(
+                'admin/*',
+                'stamp_correction_request/approve/*',
+                'export'
+            )
+        ) {
             return url('/admin/login');
         }
 
