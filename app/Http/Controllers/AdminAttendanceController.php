@@ -99,8 +99,12 @@ class AdminAttendanceController extends Controller
             foreach ($breakIns as $index => $breakIn) {
                 $breakOut = $breakOuts[$index] ?? null;
 
-                // 追加用の休憩欄が両方空欄なら保存しない
+                // 休憩欄が両方空欄の場合は既存の休憩を削除
                 if (blank($breakIn) && blank($breakOut)) {
+                    if (isset($breaks[$index])) {
+                        $breaks[$index]->delete();
+                    }
+
                     continue;
                 }
 

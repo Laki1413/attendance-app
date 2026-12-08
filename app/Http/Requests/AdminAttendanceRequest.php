@@ -72,7 +72,7 @@ class AdminAttendanceRequest extends FormRequest
             foreach ($breakIns as $index => $breakIn) {
                 $breakOut = $breakOuts[$index] ?? null;
 
-                // 追加用の休憩欄が両方空欄なら検証しない
+                // 休憩開始・終了が両方空欄の場合は検証しない
                 if (blank($breakIn) && blank($breakOut)) {
                     continue;
                 }
