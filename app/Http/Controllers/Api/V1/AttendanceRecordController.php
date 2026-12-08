@@ -90,9 +90,6 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
-     */
-    /**
      * 指定された勤怠記録を更新する。
      *
      * @param  UpdateAttendanceRecordRequest  $request  検証済みの更新情報
