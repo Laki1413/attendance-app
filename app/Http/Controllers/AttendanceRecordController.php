@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AttendanceCorrectionRequest;
 use App\Models\AttendanceBreak;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceRequest;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
@@ -125,7 +126,7 @@ class AttendanceRecordController extends Controller
      *
      * @param  AttendanceCorrectionRequest  $request  検証済みの修正申請情報
      * @param  int  $id  勤怠記録ID
-     * @return RedirectResponse 勤怠詳細画面へのリダイレクト
+     * @return RedirectResponse 修正申請詳細画面または勤怠詳細画面へのリダイレクト
      */
     public function requestCorrection(AttendanceCorrectionRequest $request, int $id): RedirectResponse
     {
@@ -146,7 +147,7 @@ class AttendanceRecordController extends Controller
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($attendanceRecord, $validated): void {
+        $attendanceRequest = DB::transaction(function () use ($attendanceRecord, $validated): AttendanceRequest {
 
             // 勤怠修正申請を保存
             $attendanceRequest = $attendanceRecord->attendanceRequests()->create([
@@ -175,8 +176,10 @@ class AttendanceRecordController extends Controller
                     'break_out' => $breakOut,
                 ]);
             }
+
+            return $attendanceRequest;
         });
 
-        return redirect('/attendance/detail/'.$id);
+        return redirect('/application/'.$attendanceRequest->id);
     }
 }

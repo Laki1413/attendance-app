@@ -530,6 +530,9 @@ class AttendanceRequestTest extends TestCase
     /**
      * 修正申請を実行し、作成された申請レコードを取得する。
      */
+    /**
+     * 修正申請を実行し、作成された申請レコードを取得する。
+     */
     private function submitCorrection(
         User $user,
         AttendanceRecord $attendanceRecord,
@@ -537,16 +540,20 @@ class AttendanceRequestTest extends TestCase
     ): AttendanceRequest {
         $url = '/attendance/detail/'.$attendanceRecord->id;
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->from($url)
-            ->post($url, $this->correctionData($overrides))
-            ->assertRedirect($url)
-            ->assertSessionHasNoErrors();
+            ->post($url, $this->correctionData($overrides));
 
-        return $attendanceRecord
+        $response->assertSessionHasNoErrors();
+
+        $attendanceRequest = $attendanceRecord
             ->attendanceRequests()
             ->where('approval_status', '承認待ち')
             ->sole();
+
+        $response->assertRedirect('/application/'.$attendanceRequest->id);
+
+        return $attendanceRequest;
     }
 
     /**
