@@ -11,6 +11,11 @@ class IndexAttendanceRecordRequest extends FormRequest
         return true;
     }
 
+    /**
+     * 勤怠記録一覧の検索条件とページ情報を検証する。
+     *
+     * @return array<string, array<string>>
+     */
     public function rules(): array
     {
         return [
@@ -22,6 +27,11 @@ class IndexAttendanceRecordRequest extends FormRequest
         ];
     }
 
+    /**
+     * 勤怠記録一覧取得時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

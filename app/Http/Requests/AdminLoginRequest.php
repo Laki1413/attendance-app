@@ -11,6 +11,11 @@ class AdminLoginRequest extends FortifyLoginRequest
         return true;
     }
 
+    /**
+     * 管理者のログイン時のバリデーションルールを定義する。
+     *
+     * @return array<string, array<string>>
+     */
     public function rules(): array
     {
         return [
@@ -19,6 +24,11 @@ class AdminLoginRequest extends FortifyLoginRequest
         ];
     }
 
+    /**
+     * 管理者のログイン時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

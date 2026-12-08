@@ -12,6 +12,11 @@ class StoreAttendanceRecordRequest extends FormRequest
         return true;
     }
 
+    /**
+     * 勤怠記録の新規登録時のバリデーションルールを定義する。
+     *
+     * @return array<string, array<mixed>>
+     */
     public function rules(): array
     {
         return [
@@ -38,6 +43,11 @@ class StoreAttendanceRecordRequest extends FormRequest
         ];
     }
 
+    /**
+     * 勤怠記録の新規登録時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

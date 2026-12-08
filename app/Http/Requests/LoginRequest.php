@@ -28,6 +28,11 @@ class LoginRequest extends FortifyLoginRequest
         ];
     }
 
+    /**
+     * 一般ユーザーのログイン時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class AdminAttendanceRequest extends FormRequest
 {
@@ -33,6 +34,11 @@ class AdminAttendanceRequest extends FormRequest
         ];
     }
 
+    /**
+     * 勤怠修正時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -48,9 +54,14 @@ class AdminAttendanceRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator): void
+    /**
+     * 出勤・退勤時刻と休憩時刻の前後関係を検証する。
+     *
+     * @param  Validator  $validator  バリデーションインスタンス
+     */
+    public function withValidator(Validator $validator): void
     {
-        $validator->after(function ($validator) {
+        $validator->after(function (Validator $validator): void {
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }

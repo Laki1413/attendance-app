@@ -8,6 +8,11 @@ use Illuminate\Validation\Validator;
 
 class UpdateAttendanceRecordRequest extends FormRequest
 {
+    /**
+     * 対象の勤怠記録を更新する権限があるか確認する。
+     *
+     * @return bool 更新権限の有無
+     */
     public function authorize(): bool
     {
         return $this->user()->can(
@@ -16,6 +21,11 @@ class UpdateAttendanceRecordRequest extends FormRequest
         );
     }
 
+    /**
+     * 勤怠記録の更新時のバリデーションルールを定義する。
+     *
+     * @return array<string, array<mixed>>
+     */
     public function rules(): array
     {
         $attendanceRecord = $this->route('attendanceRecord');
@@ -48,6 +58,11 @@ class UpdateAttendanceRecordRequest extends FormRequest
         ];
     }
 
+    /**
+     * 勤怠記録の更新時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -62,9 +77,14 @@ class UpdateAttendanceRecordRequest extends FormRequest
         ];
     }
 
+    /**
+     * 更新後の出勤時刻と退勤時刻の前後関係を検証する。
+     *
+     * @param  Validator  $validator  バリデーションインスタンス
+     */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }

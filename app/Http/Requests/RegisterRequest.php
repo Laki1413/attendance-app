@@ -30,6 +30,11 @@ class RegisterRequest extends FormRequest
         ];
     }
 
+    /**
+     * 会員登録時のバリデーションエラーメッセージを定義する。
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
