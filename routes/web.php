@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminAttendanceController;
 use App\Http\Controllers\AdminAttendanceRequestController;
 use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceRecordController;
 use App\Http\Controllers\AttendanceReportController;
 use App\Http\Controllers\AttendanceRequestController;
 use Illuminate\Support\Facades\Route;
@@ -45,9 +46,9 @@ Route::middleware(['auth', 'general', 'verified'])->group(function () {
     // 既存の一般ユーザー用ルート
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::post('/attendance', [AttendanceController::class, 'store']);
-    Route::get('/attendance/list', [AttendanceController::class, 'attendanceList']);
-    Route::get('/attendance/detail/{id}', [AttendanceController::class, 'show']);
-    Route::post('/attendance/detail/{id}', [AttendanceController::class, 'requestCorrection']);
+    Route::get('/attendance/list', [AttendanceRecordController::class, 'attendanceList']);
+    Route::get('/attendance/detail/{id}', [AttendanceRecordController::class, 'show']);
+    Route::post('/attendance/detail/{id}', [AttendanceRecordController::class, 'requestCorrection']);
     Route::get('/application/{id}', [AttendanceRequestController::class, 'show']);
     Route::get('/attendance/report', [AttendanceReportController::class, 'index']);
 });

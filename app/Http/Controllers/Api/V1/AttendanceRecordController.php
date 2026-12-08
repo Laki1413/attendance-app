@@ -8,24 +8,31 @@ use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
 use App\Http\Requests\Api\V1\UpdateAttendanceRecordRequest;
 use App\Http\Resources\AttendanceRecordResource;
 use App\Models\AttendanceRecord;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 class AttendanceRecordController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * 検索条件に一致する勤怠記録一覧を取得する。
+     *
+     * @param  IndexAttendanceRecordRequest  $request  検索条件とページ情報
+     * @return AnonymousResourceCollection 勤怠記録一覧
      */
-    public function index(IndexAttendanceRecordRequest $request)
+    public function index(IndexAttendanceRecordRequest $request): AnonymousResourceCollection
     {
         $validated = $request->validated();
 
         $attendanceRecords = AttendanceRecord::with(['user', 'attendanceBreaks'])
-            ->when($validated['user_id'] ?? null, function ($query, $userId) {
+            ->when($validated['user_id'] ?? null, function (Builder $query, int $userId): void {
                 $query->where('user_id', $userId);
             })
-            ->when($validated['date'] ?? null, function ($query, $date) {
+            ->when($validated['date'] ?? null, function (Builder $query, string $date): void {
                 $query->whereDate('date', $date);
             })
-            ->when($validated['month'] ?? null, function ($query, $month) {
+            ->when($validated['month'] ?? null, function (Builder $query, string $month): void {
                 $query->whereYear('date', substr($month, 0, 4))
                     ->whereMonth('date', substr($month, 5, 2));
             })
@@ -42,9 +49,12 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * ログインユーザーの勤怠記録を新規登録する。
+     *
+     * @param  StoreAttendanceRecordRequest  $request  検証済みの勤怠情報
+     * @return JsonResponse 登録された勤怠記録
      */
-    public function store(StoreAttendanceRecordRequest $request)
+    public function store(StoreAttendanceRecordRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
@@ -63,9 +73,12 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * 指定された勤怠記録の詳細を取得する。
+     *
+     * @param  AttendanceRecord  $attendanceRecord  対象の勤怠記録
+     * @return AttendanceRecordResource 勤怠記録の詳細
      */
-    public function show(AttendanceRecord $attendanceRecord)
+    public function show(AttendanceRecord $attendanceRecord): AttendanceRecordResource
     {
         $attendanceRecord->load([
             'user',
@@ -79,10 +92,17 @@ class AttendanceRecordController extends Controller
     /**
      * Update the specified resource in storage.
      */
+    /**
+     * 指定された勤怠記録を更新する。
+     *
+     * @param  UpdateAttendanceRecordRequest  $request  検証済みの更新情報
+     * @param  AttendanceRecord  $attendanceRecord  対象の勤怠記録
+     * @return AttendanceRecordResource 更新後の勤怠記録
+     */
     public function update(
         UpdateAttendanceRecordRequest $request,
         AttendanceRecord $attendanceRecord
-    ) {
+    ): AttendanceRecordResource {
         $this->authorize('update', $attendanceRecord);
 
         $validated = $request->validated();
@@ -98,9 +118,12 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * 指定された勤怠記録を削除する。
+     *
+     * @param  AttendanceRecord  $attendanceRecord  対象の勤怠記録
+     * @return Response HTTPステータス204のレスポンス
      */
-    public function destroy(AttendanceRecord $attendanceRecord)
+    public function destroy(AttendanceRecord $attendanceRecord): Response
     {
         $this->authorize('delete', $attendanceRecord);
 

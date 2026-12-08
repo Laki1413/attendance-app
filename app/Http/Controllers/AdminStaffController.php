@@ -5,18 +5,34 @@ namespace App\Http\Controllers;
 use App\Models\AttendanceRecord;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminStaffController extends Controller
 {
-    public function index()
+    /**
+     * 一般ユーザーのスタッフ一覧を表示する。
+     *
+     * @return View スタッフ一覧画面
+     */
+    public function index(): View
     {
         $users = User::where('admin_status', 0)->get();
 
         return view('admin.staff-list', compact('users'));
     }
 
-    public function show(Request $request, $id)
+    /**
+     * 指定されたスタッフの月別勤怠一覧を表示する。
+     *
+     * @param  Request  $request  表示対象月のリクエスト
+     * @param  int  $id  スタッフのユーザーID
+     * @return View スタッフ別勤怠一覧画面
+     */
+    public function show(Request $request, int $id): View
     {
         $user = User::where('admin_status', 0)->findOrFail($id);
 
@@ -38,7 +54,13 @@ class AdminStaffController extends Controller
         ));
     }
 
-    public function export(Request $request)
+    /**
+     * 指定されたスタッフの月別勤怠情報をCSV形式で出力する。
+     *
+     * @param  Request  $request  スタッフIDと対象月のリクエスト
+     * @return StreamedResponse CSVファイル
+     */
+    public function export(Request $request): StreamedResponse
     {
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
@@ -59,7 +81,7 @@ class AdminStaffController extends Controller
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ];
 
-        $callback = function () use ($formattedAttendanceRecords) {
+        $callback = function () use ($formattedAttendanceRecords): void {
             $file = fopen('php://output', 'w');
 
             fwrite($file, "\xEF\xBB\xBF");
@@ -92,7 +114,14 @@ class AdminStaffController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    private function getFormattedAttendanceRecords(User $user, Carbon $date)
+    /**
+     * 指定されたユーザーの月別勤怠情報を一覧表示用に整形する。
+     *
+     * @param  User  $user  対象ユーザー
+     * @param  Carbon  $date  表示対象月
+     * @return Collection 整形済みの月別勤怠情報
+     */
+    private function getFormattedAttendanceRecords(User $user, Carbon $date): Collection
     {
         $attendanceRecords = AttendanceRecord::with('attendanceBreaks')
             ->where('user_id', $user->id)
@@ -102,69 +131,27 @@ class AdminStaffController extends Controller
             ->get()
             ->keyBy('date');
 
-        $formattedAttendanceRecords = collect();
+        $period = CarbonPeriod::create(
+            $date->copy()->startOfMonth(),
+            $date->copy()->endOfMonth()
+        );
 
-        $startOfMonth = $date->copy()->startOfMonth();
-        $endOfMonth = $date->copy()->endOfMonth();
+        return collect($period)
+            ->map(function (Carbon $day) use ($attendanceRecords): array {
+                $attendanceRecord = $attendanceRecords->get($day->toDateString());
 
-        for ($day = $startOfMonth->copy(); $day->lte($endOfMonth); $day->addDay()) {
-            $attendanceRecord = $attendanceRecords->get($day->toDateString());
-
-            if (! $attendanceRecord) {
-                $formattedAttendanceRecords->push([
-                    'id' => null,
+                return [
+                    'id' => $attendanceRecord?->id,
                     'date' => $day->isoFormat('MM/DD(ddd)'),
-                    'clock_in' => '',
-                    'clock_out' => '',
-                    'total_break_time' => '',
-                    'total_time' => '',
-                ]);
-
-                continue;
-            }
-
-            $totalBreakMinutes = 0;
-
-            foreach ($attendanceRecord->attendanceBreaks as $attendanceBreak) {
-                if ($attendanceBreak->break_in && $attendanceBreak->break_out) {
-                    $breakIn = Carbon::parse($attendanceBreak->break_in)->startOfMinute();
-                    $breakOut = Carbon::parse($attendanceBreak->break_out)->startOfMinute();
-
-                    $totalBreakMinutes += $breakIn->diffInMinutes($breakOut);
-                }
-            }
-
-            $totalWorkMinutes = null;
-
-            if ($attendanceRecord->clock_in && $attendanceRecord->clock_out) {
-                $clockIn = Carbon::parse($attendanceRecord->clock_in)->startOfMinute();
-                $clockOut = Carbon::parse($attendanceRecord->clock_out)->startOfMinute();
-
-                $totalWorkMinutes = $clockIn->diffInMinutes($clockOut) - $totalBreakMinutes;
-            }
-
-            $formatMinutes = function ($minutes) {
-                return sprintf('%02d:%02d:00', intdiv($minutes, 60), $minutes % 60);
-            };
-
-            $formattedAttendanceRecords->push([
-                'id' => $attendanceRecord->id,
-                'date' => Carbon::parse($attendanceRecord->date)->isoFormat('MM/DD(ddd)'),
-                'clock_in' => $attendanceRecord->clock_in
-                    ? Carbon::parse($attendanceRecord->clock_in)->format('H:i')
-                    : '',
-                'clock_out' => $attendanceRecord->clock_out
-                    ? Carbon::parse($attendanceRecord->clock_out)->format('H:i')
-                    : '',
-                'total_break_time' => $totalBreakMinutes > 0
-                    ? $formatMinutes($totalBreakMinutes)
-                    : '',
-                'total_time' => $totalWorkMinutes !== null
-                    ? $formatMinutes(max(0, $totalWorkMinutes))
-                    : '',
-            ]);
-        }
-
-        return $formattedAttendanceRecords;
+                    'clock_in' => $attendanceRecord?->clock_in
+                        ? Carbon::parse($attendanceRecord->clock_in)->format('H:i')
+                        : '',
+                    'clock_out' => $attendanceRecord?->clock_out
+                        ? Carbon::parse($attendanceRecord->clock_out)->format('H:i')
+                        : '',
+                    'total_break_time' => $attendanceRecord?->total_break_time ?? '',
+                    'total_time' => $attendanceRecord?->total_time ?? '',
+                ];
+            });
     }
 }

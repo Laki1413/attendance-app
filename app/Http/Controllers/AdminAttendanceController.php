@@ -3,15 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AdminAttendanceRequest;
+use App\Models\AttendanceBreak;
 use App\Models\AttendanceRecord;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AdminAttendanceController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * 指定日の全ユーザーの勤怠一覧を表示する。
+     *
+     * @param  Request  $request  表示対象日のリクエスト
+     * @return View 管理者用勤怠一覧画面
+     */
+    public function index(Request $request): View
     {
         $date = $request->query('date')
             ? Carbon::parse($request->query('date'))
@@ -36,11 +46,17 @@ class AdminAttendanceController extends Controller
         ));
     }
 
-    public function show($id)
+    /**
+     * 指定された勤怠記録の詳細を表示する。
+     *
+     * @param  int  $id  勤怠記録ID
+     * @return View 管理者用勤怠詳細画面
+     */
+    public function show(int $id): View
     {
         $record = AttendanceRecord::with([
             'user',
-            'attendanceBreaks' => fn ($query) => $query->orderBy('id'),
+            'attendanceBreaks' => fn (HasMany $query): HasMany => $query->orderBy('id'),
         ])->findOrFail($id);
 
         $user = $record->user;
@@ -55,7 +71,7 @@ class AdminAttendanceController extends Controller
             'clock_out' => $record->clock_out
                 ? Carbon::parse($record->clock_out)->format('H:i')
                 : '',
-            'breaks' => $record->attendanceBreaks->map(function ($break) {
+            'breaks' => $record->attendanceBreaks->map(function (AttendanceBreak $break): array {
                 return [
                     'id' => $break->id,
                     'break_in' => $break->break_in
@@ -72,11 +88,18 @@ class AdminAttendanceController extends Controller
         return view('admin.admin-detail', compact('user', 'attendanceRecord'));
     }
 
-    public function update(AdminAttendanceRequest $request, $id)
+    /**
+     * 指定された勤怠記録と休憩情報を更新する。
+     *
+     * @param  AdminAttendanceRequest  $request  検証済みの勤怠修正情報
+     * @param  int  $id  勤怠記録ID
+     * @return RedirectResponse 勤怠詳細画面へのリダイレクト
+     */
+    public function update(AdminAttendanceRequest $request, int $id): RedirectResponse
     {
         $validated = $request->validated();
 
-        DB::transaction(function () use ($id, $validated) {
+        DB::transaction(function () use ($id, $validated): void {
             $attendanceRecord = AttendanceRecord::findOrFail($id);
 
             // 出勤・退勤・備考を更新

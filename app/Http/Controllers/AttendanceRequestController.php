@@ -3,22 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceRequest;
+use App\Models\AttendanceRequestBreak;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\View\View;
 
 class AttendanceRequestController extends Controller
 {
-    public function index()
+    /**
+     * ログインユーザーの修正申請一覧を表示する。
+     *
+     * @return View 修正申請一覧画面
+     */
+    public function index(): View
     {
         $user = auth()->user();
 
         $applications = AttendanceRequest::with('attendanceRecord')
-            ->whereHas('attendanceRecord', function ($query) use ($user) {
+            ->whereHas('attendanceRecord', function (Builder $query) use ($user): void {
                 $query->where('user_id', $user->id);
             })
             ->latest()
             ->get();
 
-        $formattedApplications = $applications->map(function ($application) {
+        $formattedApplications = $applications->map(function (AttendanceRequest $application): array {
             return [
                 'id' => $application->id,
                 'approval_status' => $application->approval_status,
@@ -31,7 +39,13 @@ class AttendanceRequestController extends Controller
         return view('user.user-application-list', compact('user', 'formattedApplications'));
     }
 
-    public function show($id)
+    /**
+     * ログインユーザーの修正申請内容を表示する。
+     *
+     * @param  int  $id  修正申請ID
+     * @return View 修正申請詳細画面
+     */
+    public function show(int $id): View
     {
         $user = auth()->user();
 
@@ -39,14 +53,14 @@ class AttendanceRequestController extends Controller
             'attendanceRecord',
             'attendanceRequestBreaks',
         ])
-            ->whereHas('attendanceRecord', function ($query) use ($user) {
+            ->whereHas('attendanceRecord', function (Builder $query) use ($user): void {
                 $query->where('user_id', $user->id);
             })
             ->findOrFail($id);
 
         $date = Carbon::parse($application->attendanceRecord->date);
 
-        $breaks = $application->attendanceRequestBreaks->map(function ($break) {
+        $breaks = $application->attendanceRequestBreaks->map(function (AttendanceRequestBreak $break): array {
             return [
                 'break_in' => Carbon::parse($break->break_in)->format('H:i'),
                 'break_out' => Carbon::parse($break->break_out)->format('H:i'),
